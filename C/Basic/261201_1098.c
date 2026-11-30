@@ -10,7 +10,16 @@ int main()
         scanf("%d %d %d %d", &l,&d,&x,&y);
         for(j=1;j<=l;j++)
         {
-            
+            if(d==0)
+            {
+                arr[x][y]+=1;
+                y+=1;
+            }
+            else if(d==1)
+            {
+                arr[x][y]+=1;
+                x+=1;
+            }
         }
     }
     for(i=1;i<=h;i++)
