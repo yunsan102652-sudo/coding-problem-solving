@@ -6,7 +6,8 @@ int main() {
     char decode[26];
     scanf("%s", key);
     scanf("%s", password);
-    
+    for (int i = 0; i < 26; i++) {
+        decode[key[i] - 'a'] = 'a' + i;
     }
     
     }
