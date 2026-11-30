@@ -14,6 +14,12 @@ int main()
     j=2;
     for(ant=0;ant<20;ant++)
     {
+        if(arr[i][j]==2)
+        {
+            arr[i][j]=9;
+            break;
+        }
+        arr[i][j]=9;
         
     }
     for(i=1;i<=10;i++)
