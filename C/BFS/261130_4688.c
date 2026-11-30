@@ -49,7 +49,12 @@ int main()
         scanf("%s", s);
         code[i]=strtol(s, NULL, 2);
 
-        
+        int h=code[i]%1000003;
+        while(hash[h]!=0)
+        {
+            h=(h+1)%1000003;
+        }
+        hash[h]=i;
     }
     scanf("%d", &m);
     for(int i=0;i<m;i++)
