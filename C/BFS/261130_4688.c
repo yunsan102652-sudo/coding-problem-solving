@@ -186,7 +186,7 @@ int main()
 	for(int i=0;i<m;i++)
 	{
 		b=question[i];
-		if(parent[b]!=-1)
+		if(parent[b]!=-1)//넣을려는 자리가 -1이 아니면 하나 올려서 저장
 		{
 			int count=0;
 			int now=b;
