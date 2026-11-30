@@ -37,7 +37,24 @@ void bfs(int a, int b)
         for(int i=front+1;i<=max;i++)
         {
             pop();
-            
+            for(int j=0;j<k;j++)
+            {
+                int next=code[x]^(1<<j);
+                int h=next%1000003;
+
+                while(hash[h]!=0 && code[hash[h]]!=next)
+                {
+                    h=(h+1)%1000003;
+                }
+
+                int idx=hash[h];
+
+                if(idx!=0 && parent[idx]==-1)
+                {
+                    parent[idx]=x;
+                    push(idx);
+                }
+            }
         }
     }
 }
