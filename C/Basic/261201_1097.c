@@ -18,7 +18,14 @@ int main()
         b -=1;
         for(j=0;j<19;j++)
         {
-            
+            if(arr[a][j]==0)
+            {
+                arr[a][j]=1;
+            }
+            else
+            {
+                arr[a][j]=0;
+            }
         }
         for(j=0;j<19;j++)
         {
