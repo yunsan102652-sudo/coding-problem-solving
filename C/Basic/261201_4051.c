@@ -10,7 +10,7 @@ int main()
         scanf("%lf %lf", &s, &e);
         
     }
-  
+    c=time*10000;
     if(time>=15)
     {
         c=c*0.95;
