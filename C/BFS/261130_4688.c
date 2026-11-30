@@ -34,7 +34,11 @@ void bfs(int a, int b)
     while(front < rear)
     {
         int max=rear;
-        
+        for(int i=front+1;i<=max;i++)
+        {
+            pop();
+            
+        }
     }
 }
 int main()
