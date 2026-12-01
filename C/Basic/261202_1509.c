@@ -15,7 +15,16 @@ int main()
         if(arr[10][j]==1)
         {
             int n = 0;
-            
+            for(i=9;i>=0;i--)
+            {
+                if(arr[i][j] > 0)
+                {
+                    printf("%d crash", j+1);
+                    printf("\n");
+                    break;
+                }
+                
+            }
         }
     }
     return 0;
