@@ -7,7 +7,14 @@ int main()
 	scanf("%d", &n);
 	for(int i=0;i<n;i++)
 	{
-		
+		if(i%2!=0)
+		{
+			for(int j=n-1;j>-1;j--)
+			{
+				arr[i][j] = x;
+				x += 1;
+			}
+		}
 		
 	}
 	for(int i=0;i<n;i++)
