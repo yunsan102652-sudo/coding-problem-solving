@@ -6,7 +6,13 @@ int f()
 {
 	for(int i=0;i<7;i++)
 	{
-		
+		if(a[i]%2==1)
+		{
+			if(x < a[i])
+			{
+				x=a[i];
+			}
+		}
 	}
 	return x;
 }
