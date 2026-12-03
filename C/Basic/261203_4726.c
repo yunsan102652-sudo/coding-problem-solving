@@ -30,3 +30,21 @@
 //     printf("%d", f());
 //     return 0;
 // }
+
+// #include <stdio.h>
+// #include <stdlib.h>
+// int arr[10001]={};
+// int main()
+// {
+//     int n;
+//     scanf("%d", &n);
+//     arr[0]=1;
+//     arr[1]=2;
+//     arr[2]=6;
+//     for(int i=3;i<=n;i++)
+//     {
+//         arr[i]=(arr[i-1]+arr[i-2]+arr[i-3]*3)%1000;
+//     }
+//     printf("%d", arr[n]);
+//     return 0;
+// }
