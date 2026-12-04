@@ -18,7 +18,14 @@ int main()
     int b=0;
     for(int i=m;i<=n;i++)
     {
-        
+        if(f(i))
+        {
+            a+=i;
+            if(b==0)
+            {
+                b=i;
+            }
+        }
     }
     if(a==0)
     {
