@@ -10,7 +10,13 @@ int main()
 	{
 		if(str[i]==108)
 		{
-			
+			if(str[i+1]==111)
+			{
+				if(str[i+2]==118)
+				{
+					
+				}
+			}
 		}
 	}
 	printf("%d", a);
