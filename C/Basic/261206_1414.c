@@ -9,7 +9,10 @@ int main()
 	int b = 0;
 	for(int i=0;str[i]!='\0';i++)
 	{
-		
+		if(str[i]==67||str[i]==99)
+		{
+			a += 1;
+		}
 	}
 	printf("%d", a);
 	printf("\n");
