@@ -8,6 +8,11 @@ int main()
 	int m = 0;
 	int z = 0;
 	scanf("%d", &n);
+	for(i=0;i<n-1;i++)
+	{
+		scanf("%d", &arr[i]);
+		m += arr[i];
+	}
 	
 	printf("%d", z-m);
 	return 0;
