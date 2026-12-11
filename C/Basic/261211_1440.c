@@ -8,5 +8,10 @@ int main()
 	{
 		scanf("%d",&arr[i]);
 	}
-	
+	for(i=1;i<=n;i++)
+	{
+		printf("%d:", i);
+		
+		printf("\n");
+	}
 }
