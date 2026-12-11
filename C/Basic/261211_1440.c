@@ -1,0 +1,12 @@
+#include <stdio.h>
+int main()
+{
+	int arr[1001]={};
+	int k,n,i,j;
+	scanf("%d", &n);
+	for(i=1;i<=n;i++)
+	{
+		scanf("%d",&arr[i]);
+	}
+	
+}
