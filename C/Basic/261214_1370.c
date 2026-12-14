@@ -9,11 +9,21 @@ int main()
 		{
 			for(j=1;j<=i;j++)
 			{
-				
+				if(i==j)
+				{
+					printf("*");
+				}
+				else
+				{
+					printf(" ");
+				}
 			}
 			printf("\n");
 		}
-		
+		for(i=h-1;i>=1;i--)
+		{
+			
+		}
 	}
 	return 0;
 }
