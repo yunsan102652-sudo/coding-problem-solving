@@ -8,7 +8,15 @@ int main()
     {
         for(i=1;i<=h;i++)
         {
-            
+            for(j=0;j<=i-2;j++)
+            {
+                printf(" ");
+            }
+            for(j=1;j<=k;j++)
+            {
+                printf("*");
+            }
+            printf("\n");
         }
         return 0;
     }
