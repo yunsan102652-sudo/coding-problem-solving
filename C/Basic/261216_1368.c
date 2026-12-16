@@ -20,5 +20,12 @@ int main()
         }
         return 0;
     }
-    
+    else if(c=='R')
+    {
+        for(i=h;i>=1;i--)
+        {
+            
+        }
+        return 0;
+    }
 }
