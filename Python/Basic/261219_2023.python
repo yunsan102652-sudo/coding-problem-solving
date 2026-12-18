@@ -1,4 +1,7 @@
 def f(n):
-    
+    if n <= 26:
+        return chr(64 + n)
+    n -= 1
+    return f(n // 26) + chr(n % 26 + 65)
 n = int(input())
 print(f(n))
