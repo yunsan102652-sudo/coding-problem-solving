@@ -2,7 +2,12 @@ def f(a, b):
     global z
     if a== b:
         return z
-    
+    if a > b:
+        z += 1
+        f(a//2, b)
+    else:
+        z += 1
+        f(a, b//2)
     return z
 a, b = map(int, input().split())
 z = 0
