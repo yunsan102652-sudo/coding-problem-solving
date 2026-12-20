@@ -1,6 +1,8 @@
 def f(n, k):
     if n == 0:
         return
+    f(n//k, k)
+    x = n % k
     
 n, k = map(int, input().split())
 if n == 0:
