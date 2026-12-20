@@ -2,7 +2,11 @@ def f(r, c):
     global a
     if a[r][c] != 0:
         return a[r][c]
-    
+    if r == 0 or c == 0:
+        a[r][c]=1
+    else:
+        a[r][c] = (f(r-1, c) + f(r, c-1))
+    return a[r][c] % 100000000
 r, c = map(int, input().split())
 a = []
 for i in range(51):
