@@ -1,0 +1,9 @@
+def f(a, b):
+    global z
+    if a== b:
+        return z
+    
+    return z
+a, b = map(int, input().split())
+z = 0
+print(f(a, b))
