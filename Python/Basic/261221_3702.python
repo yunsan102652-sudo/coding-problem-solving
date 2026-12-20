@@ -1,0 +1,9 @@
+def f(r, c):
+    global a
+    if a[r][c] != 0:
+        return a[r][c]
+    
+r, c = map(int, input().split())
+a = []
+
+print(f(r-1, c-1))
