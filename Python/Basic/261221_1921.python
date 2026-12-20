@@ -3,7 +3,10 @@ def f(n, k):
         return
     f(n//k, k)
     x = n % k
-    
+    if x >= 10:
+        print(chr(x-10+65), end='')
+    else:
+        print(x, end='')
 n, k = map(int, input().split())
 if n == 0:
     print("0")
