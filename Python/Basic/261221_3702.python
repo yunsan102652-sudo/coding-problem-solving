@@ -5,5 +5,6 @@ def f(r, c):
     
 r, c = map(int, input().split())
 a = []
-
+for i in range(51):
+    a.append([0]*51)
 print(f(r-1, c-1))
