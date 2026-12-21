@@ -4,7 +4,13 @@ int main()
     int n;
     int arr[10001] = {0};
     scanf("%d", &n);
-    
+    arr[1] = 1;
+    arr[2] = 2;
+    arr[3] = 6;
+    for (int i = 4; i <= n; i++)
+    {
+        
+    }
     printf("%d", arr[n]);
     return 0;
 }
