@@ -5,6 +5,14 @@ int a[21]={};
 int count = 0;
 void f(int num, int sum, int cnt)
 {
+	if(num==n)
+	{
+		if(sum==s&&cnt>0)
+		{
+			count++;
+		}
+		return;
+	}
 	
 }
 int main()
