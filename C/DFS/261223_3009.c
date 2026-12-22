@@ -13,7 +13,8 @@ void f(int num, int sum, int cnt)
 		}
 		return;
 	}
-	
+	f(num + 1, sum + a[num], cnt + 1);
+    
 }
 int main()
 {
