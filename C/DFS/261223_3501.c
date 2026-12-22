@@ -5,6 +5,14 @@ int arr[16][3]={};
 int a = 1000000000;
 void f(int num, int color, int sum)
 {
+	if(num==n)
+	{
+		if(sum<a)
+		{
+			a = sum;
+		}
+		return;
+	}
 	
 }
 int main()
