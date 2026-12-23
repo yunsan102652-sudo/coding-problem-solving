@@ -3,7 +3,9 @@ sys.setrecursionlimit(1000000)
 def f(n, k):
     if k == 0:
         return 1
-    
+    x = f(n, k//2)
+    if k % 2 == 1:
+        return (x * x * n)
     return(x * x)
 n, k = map(int, input().split())
 print(f(n, k))
