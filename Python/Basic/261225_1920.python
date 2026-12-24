@@ -3,3 +3,7 @@ def f(n):
         return
     
 n = int(input())
+if n == 0:
+    print("0")
+else:
+    f(n)
