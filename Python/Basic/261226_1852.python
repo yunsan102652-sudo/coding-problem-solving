@@ -1,0 +1,5 @@
+def f(n):
+    
+    print(n, end=' ')
+n = int(input())
+f(n)
