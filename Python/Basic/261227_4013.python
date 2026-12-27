@@ -1,0 +1,13 @@
+def f(n, k):
+    if n == 0:
+        return 0
+    a = []
+    z = "0123456789ABCDEF"
+    
+    a.reverse()
+    
+    return c
+n = int(input())
+print(2, f(n, 2))
+print(8, f(n, 8))
+print(16, f(n, 16))
