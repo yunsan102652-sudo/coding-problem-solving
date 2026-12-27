@@ -2,6 +2,8 @@ def r(n):
     b = 0
     
     return b
-
+def f(n):
+    b = r(n)
+    return b
 n = int(input())
 print(f(n))
