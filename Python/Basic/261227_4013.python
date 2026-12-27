@@ -8,7 +8,7 @@ def f(n, k):
         a.append(z[b])
         n = n // k
     a.reverse()
-    
+    c = "".join(map(str, a))
     return c
 n = int(input())
 print(2, f(n, 2))
