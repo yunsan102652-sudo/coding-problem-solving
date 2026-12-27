@@ -1,6 +1,8 @@
 def r(n):
     b = 0
-    
+    while n > 0:
+        b = b * 10 + (n % 10)
+        n = n // 10
     return b
 def f(n):
     b = r(n)
