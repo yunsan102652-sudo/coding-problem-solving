@@ -2,7 +2,10 @@ def f(n):
     if n == 0:
         return 0
     a = []
-    
+    while n > 0:
+        b = n % 2
+        a.append(b)
+        n = n // 2
     a.reverse()
     
     return c
