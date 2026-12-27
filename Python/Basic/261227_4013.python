@@ -3,7 +3,10 @@ def f(n, k):
         return 0
     a = []
     z = "0123456789ABCDEF"
-    
+    while n > 0:
+        b = n % k
+        a.append(z[b])
+        n = n // k
     a.reverse()
     
     return c
