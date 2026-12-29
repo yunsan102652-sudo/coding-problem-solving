@@ -1,0 +1,7 @@
+def f(k):
+    global n, ki
+    
+n = int(input())
+ki = list(map(int, input().split()))
+k = int(input())
+print(f(k))
