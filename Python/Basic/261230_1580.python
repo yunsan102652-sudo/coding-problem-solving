@@ -1,0 +1,5 @@
+def f(r):
+    a = 3.14 * r * r
+    return a
+r = int(input())
+print(f"{f(r):.2f}")
