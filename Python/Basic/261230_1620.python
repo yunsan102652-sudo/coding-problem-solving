@@ -4,6 +4,10 @@ def r(n):
         s += n % 10
         n = n // 10
     return s
-
+    
+def f(n):
+    while n >= 10:
+        n = r(n)
+    return n
 n = int(input())
 print(f(n))
