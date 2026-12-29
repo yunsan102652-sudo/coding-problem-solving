@@ -1,6 +1,9 @@
 def f(k):
     global n, ki
-    
+    for i in range(n):
+        if ki[i] > k:
+            return i+1
+    return n+1
 n = int(input())
 ki = list(map(int, input().split()))
 k = int(input())
