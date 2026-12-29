@@ -1,6 +1,9 @@
 def f(a, b):
     global ki, n
-    
+    z = 0
+    for i in range(a-1, b):
+        z += ki[i]
+    return z
 n = int(input())
 ki = list(map(int, input().split()))
 a, b = map(int, input().split())
