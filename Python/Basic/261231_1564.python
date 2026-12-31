@@ -1,0 +1,10 @@
+def gcd(a, b):
+    c = b
+    while b != 0:
+        if a % c == 0 and b % c == 0:
+            return c
+        else:
+            c -= 1
+    return c
+a, b = map(int, input().split())
+print(gcd(a, b))
