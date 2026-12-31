@@ -1,0 +1,20 @@
+def f(n, m, x):
+    if n > m and n > x:
+        if m > x or m == x:
+            return m
+        else:
+            return x
+    elif m > n and m > x:
+        if n > x or n == x:
+            return n
+        else:
+            return x
+    elif x > n and x > m:
+        if n > m or n == m:
+            return n
+        else:
+            return m
+    else:
+        return x
+n, m, x = map(int, input().split())
+print(f(n, m, x))
