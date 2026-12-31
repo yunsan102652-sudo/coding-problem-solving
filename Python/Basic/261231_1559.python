@@ -1,0 +1,5 @@
+def f(n, m):
+    a = n + m
+    return a
+n, m = map(int, input().split())
+print(f(n, m))
