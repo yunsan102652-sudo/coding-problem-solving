@@ -117,3 +117,50 @@ public class AcademicPeriodDAO {
         }
         return list;
     }
+    /**
+     * 해당 날짜가 포함되는 학사일정 전부 (출석부 등에서 기간 뱃지 표시용)
+     */
+    public List<Map<String, String>> getEventsForDate(int year, int semester, LocalDate date) {
+        if (date == null) date = LocalDate.now();
+        List<Map<String, String>> list = new ArrayList<>();
+        String sql =
+            "SELECT event_type, title, " +
+            "       DATE_FORMAT(start_date,'%Y-%m-%d') AS start_date, " +
+            "       DATE_FORMAT(end_date,'%Y-%m-%d') AS end_date " +
+            "FROM academic_calendar " +
+            "WHERE year=? AND semester=? AND is_active=1 " +
+            "  AND start_date <= ? AND end_date >= ? " +
+            "ORDER BY start_date, event_type";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, year);
+            ps.setInt(2, semester);
+            ps.setDate(3, java.sql.Date.valueOf(date));
+            ps.setDate(4, java.sql.Date.valueOf(date));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Map<String, String> row = new HashMap<>();
+                    String eventType = rs.getString("event_type");
+                    row.put("eventType", eventType);
+                    row.put("label", getLabel(eventType));
+                    row.put("title", rs.getString("title"));
+                    row.put("startDate", rs.getString("start_date"));
+                    row.put("endDate", rs.getString("end_date"));
+                    list.add(row);
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("[" + LocalDateTime.now() + "] ERROR: 일자별 학사일정 조회 실패");
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    private String getLabel(String eventType) {
+        if (eventType == null) return eventType;
+        for (int i = 0; i < EVENT_LABELS.length - 1; i += 2) {
+            if (eventType.equals(EVENT_LABELS[i])) return EVENT_LABELS[i + 1];
+        }
+        return eventType;
+    }
+}
