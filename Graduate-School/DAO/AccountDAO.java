@@ -457,3 +457,134 @@ public class AccountDAO {
 
         return list;
     }
+    /**
+     * 로그인 시간 갱신
+     */
+    public int updateLastLoginAt(String loginId) {
+        String sql = "UPDATE account SET last_login_at = NOW() " +
+                     "WHERE login_id = ? AND is_deleted = 0";
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+
+        try {
+            conn = DBUtil.getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setString(1, loginId);
+
+            return pstmt.executeUpdate();
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return 0;
+        } finally {
+            DBUtil.close(pstmt, conn);
+        }
+    }
+
+    /**
+     * ResultSet -> Account 매핑
+     */
+    private Account mapAccount(ResultSet rs) throws SQLException {
+        Account a = new Account();
+
+        long id = rs.getLong("account_id");
+        if (!rs.wasNull()) {
+            a.setAccountId(id);
+        }
+
+        a.setLoginId(rs.getString("login_id"));
+        a.setPasswordHash(rs.getString("password_hash"));
+        a.setRole(rs.getString("role"));
+        a.setName(rs.getString("name"));
+
+        String email = rs.getString("email");
+        a.setEmail(rs.wasNull() ? null : email);
+
+        String phone = rs.getString("phone");
+        a.setPhone(rs.wasNull() ? null : phone);
+
+        if (rs.getTimestamp("last_login_at") != null) {
+            a.setLastLoginAt(rs.getTimestamp("last_login_at").toLocalDateTime());
+        }
+
+        if (rs.getTimestamp("created_at") != null) {
+            a.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+        }
+
+        if (rs.getTimestamp("updated_at") != null) {
+            a.setUpdatedAt(rs.getTimestamp("updated_at").toLocalDateTime());
+        }
+
+        a.setIsDeleted(rs.getInt("is_deleted"));
+
+        return a;
+    }
+
+    private static String emptyToNull(String s) {
+        if (s == null) {
+            return null;
+        }
+
+        String t = s.trim();
+        return t.isEmpty() ? null : t;
+    }
+
+    private static String normalizeRole(String role) {
+        if (role == null) {
+            return null;
+        }
+
+        String r = role.trim().toUpperCase();
+
+        if ("ADMIN".equals(r) || "PROFESSOR".equals(r) || "STUDENT".equals(r)) {
+            return r;
+        }
+
+        if ("admin".equalsIgnoreCase(role)) {
+            return "ADMIN";
+        }
+
+        if ("professor".equalsIgnoreCase(role)) {
+            return "PROFESSOR";
+        }
+
+        if ("student".equalsIgnoreCase(role)) {
+            return "STUDENT";
+        }
+
+        return r;
+    }
+    public Long insertReturnId(Connection conn, Account account) throws SQLException {
+        String sql =
+                "INSERT INTO account " +
+                "(login_id, password_hash, role, name, email, phone, is_deleted) " +
+                "VALUES (?, ?, ?, ?, ?, ?, 0)";
+
+        try (PreparedStatement pstmt = conn.prepareStatement(
+                sql,
+                java.sql.Statement.RETURN_GENERATED_KEYS)) {
+
+            pstmt.setString(1, account.getLoginId());
+            pstmt.setString(2, account.getPasswordHash());
+            pstmt.setString(3, normalizeRole(account.getRole()));
+            pstmt.setString(4, account.getName());
+            pstmt.setString(5, emptyToNull(account.getEmail()));
+            pstmt.setString(6, emptyToNull(account.getPhone()));
+
+            int inserted = pstmt.executeUpdate();
+
+            if (inserted <= 0) {
+                return null;
+            }
+
+            try (ResultSet rs = pstmt.getGeneratedKeys()) {
+                if (rs.next()) {
+                    return rs.getLong(1);
+                }
+            }
+        }
+
+        return null;
+    }
+}
