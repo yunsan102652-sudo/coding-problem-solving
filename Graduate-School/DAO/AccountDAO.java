@@ -325,3 +325,135 @@ public class AccountDAO {
             DBUtil.close(pstmt, conn);
         }
     }
+    /**
+     * 비밀번호 변경
+     * 최종 DB에서는 password_hash 컬럼 사용
+     */
+    public int updatePassword(String loginId, String newPassword) {
+        String sql = "UPDATE account SET password_hash = ? " +
+                     "WHERE login_id = ? AND is_deleted = 0";
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+
+        try {
+            conn = DBUtil.getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setString(1, newPassword);
+            pstmt.setString(2, loginId);
+
+            return pstmt.executeUpdate();
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return 0;
+        } finally {
+            DBUtil.close(pstmt, conn);
+        }
+    }
+
+    /**
+     * 계정 삭제
+     * 실제 DELETE가 아니라 is_deleted = 1 처리
+     */
+    public int delete(String loginId) {
+        String sql = "UPDATE account SET is_deleted = 1 WHERE login_id = ?";
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+
+        try {
+            conn = DBUtil.getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setString(1, loginId);
+
+            return pstmt.executeUpdate();
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return 0;
+        } finally {
+            DBUtil.close(pstmt, conn);
+        }
+    }
+
+    /**
+     * 특정 role의 첫 번째 계정 조회
+     */
+    public Account findFirstByRole(String role) {
+        String sql = "SELECT " + ACCOUNT_COLUMNS + " FROM account " +
+                     "WHERE role = ? AND is_deleted = 0 " +
+                     "ORDER BY account_id ASC LIMIT 1";
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+
+        try {
+            conn = DBUtil.getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setString(1, normalizeRole(role));
+            rs = pstmt.executeQuery();
+
+            if (rs.next()) {
+                return mapAccount(rs);
+            }
+
+            return null;
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return null;
+        } finally {
+            DBUtil.close(rs, pstmt, conn);
+        }
+    }
+
+    /**
+     * 관리자 목록: 학생·교수 등 role 필터
+     */
+    public List<Account> listByRoles(String... roles) {
+        if (roles == null || roles.length == 0) {
+            return new ArrayList<>();
+        }
+
+        StringBuilder ph = new StringBuilder();
+        for (int i = 0; i < roles.length; i++) {
+            if (i > 0) {
+                ph.append(",");
+            }
+            ph.append("?");
+        }
+
+        String sql = "SELECT " + ACCOUNT_COLUMNS + " FROM account " +
+                     "WHERE role IN (" + ph + ") AND is_deleted = 0 " +
+                     "ORDER BY role, name";
+
+        List<Account> list = new ArrayList<>();
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+
+        try {
+            conn = DBUtil.getConnection();
+            pstmt = conn.prepareStatement(sql);
+
+            for (int i = 0; i < roles.length; i++) {
+                pstmt.setString(i + 1, normalizeRole(roles[i]));
+            }
+
+            rs = pstmt.executeQuery();
+
+            while (rs.next()) {
+                list.add(mapAccount(rs));
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            DBUtil.close(rs, pstmt, conn);
+        }
+
+        return list;
+    }
