@@ -179,3 +179,149 @@ public class AccountDAO {
             DBUtil.close(pstmt, conn);
         }
     }
+    /**
+     * 계정 수정
+     */
+    public int update(Account account) {
+        String sql = "UPDATE account SET " +
+                     "name = ?, role = ?, email = ?, phone = ? " +
+                     "WHERE login_id = ? AND is_deleted = 0";
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+
+        try {
+            conn = DBUtil.getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setString(1, account.getName());
+            pstmt.setString(2, normalizeRole(account.getRole()));
+            pstmt.setString(3, emptyToNull(account.getEmail()));
+            pstmt.setString(4, emptyToNull(account.getPhone()));
+            pstmt.setString(5, account.getLoginId());
+
+            return pstmt.executeUpdate();
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return 0;
+        } finally {
+            DBUtil.close(pstmt, conn);
+        }
+    }
+
+    /**
+     * 본인 확인용 비밀번호 일치 여부
+     */
+    public boolean matchesPassword(String loginId, String password) {
+        String sql = "SELECT 1 FROM account " +
+                     "WHERE login_id = ? AND password_hash = ? AND is_deleted = 0";
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+
+        try {
+            conn = DBUtil.getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setString(1, loginId);
+            pstmt.setString(2, password);
+            rs = pstmt.executeQuery();
+
+            return rs.next();
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        } finally {
+            DBUtil.close(rs, pstmt, conn);
+        }
+    }
+
+    /**
+     * 이름·이메일·전화 수정
+     * 최종 DB에는 home_address 컬럼이 없으므로 homeAddress는 무시
+     */
+    public int updateContactInfo(String loginId, String name, String email, String phone, String homeAddress) {
+        String sql = "UPDATE account SET " +
+                     "name = ?, email = ?, phone = ? " +
+                     "WHERE login_id = ? AND is_deleted = 0";
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+
+        try {
+            conn = DBUtil.getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setString(1, name == null ? "" : name.trim());
+            pstmt.setString(2, emptyToNull(email));
+            pstmt.setString(3, emptyToNull(phone));
+            pstmt.setString(4, loginId);
+
+            return pstmt.executeUpdate();
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return 0;
+        } finally {
+            DBUtil.close(pstmt, conn);
+        }
+    }
+
+    /**
+     * 관리자: 계정 정보 수정
+     */
+    public int updateByAdmin(String loginId, String name, String email, String phone, String role, int isActive) {
+        String sql = "UPDATE account SET " +
+                     "name = ?, email = ?, phone = ?, role = ?, is_deleted = ? " +
+                     "WHERE login_id = ?";
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+
+        try {
+            conn = DBUtil.getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setString(1, name == null ? "" : name.trim());
+            pstmt.setString(2, emptyToNull(email));
+            pstmt.setString(3, emptyToNull(phone));
+            pstmt.setString(4, normalizeRole(role));
+            pstmt.setInt(5, isActive == 1 ? 0 : 1);
+            pstmt.setString(6, loginId);
+
+            return pstmt.executeUpdate();
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return 0;
+        } finally {
+            DBUtil.close(pstmt, conn);
+        }
+    }
+
+    /**
+     * 계정 활성/비활성 처리
+     * 기존 코드 호환용:
+     * isActive = 1 → is_deleted = 0
+     * isActive = 0 → is_deleted = 1
+     */
+    public int setActive(String loginId, int isActive) {
+        String sql = "UPDATE account SET is_deleted = ? WHERE login_id = ?";
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+
+        try {
+            conn = DBUtil.getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setInt(1, isActive == 1 ? 0 : 1);
+            pstmt.setString(2, loginId);
+
+            return pstmt.executeUpdate();
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return 0;
+        } finally {
+            DBUtil.close(pstmt, conn);
+        }
+    }
