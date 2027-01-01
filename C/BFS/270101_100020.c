@@ -9,7 +9,12 @@ void f(int num, int sum, int now, int sign)
         sum += sign * now;
         if(sum==0)
         {
-            
+            printf("1");
+            if(now>1)
+            {
+                printf("%c", arr[1]);
+            }
+            f();
         }
     }
 }
