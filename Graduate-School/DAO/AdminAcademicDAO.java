@@ -404,3 +404,433 @@ public class AdminAcademicDAO {
             return prefix + "001";
         }
     }
+    // =========================================================
+    // 학생 등록
+    // =========================================================
+
+    /**
+     * 학생 직접 등록.
+     * 학번 자동 생성.
+     */
+    public String saveStudent(
+            int year,
+            String name,
+            String password,
+            int deptId,
+            Integer majorId,
+            String programType,
+            String rrn) {
+
+        return saveStudentWithNumberFull(
+                null,
+                year,
+                name,
+                password,
+                deptId,
+                majorId,
+                null,
+                programType,
+                rrn,
+                null,
+                null,
+                null);
+    }
+
+
+    /**
+     * 학생 등록.
+     * 원하는 학번을 지정할 수 있다.
+     */
+    public String saveStudentWithNumber(
+            String desiredStudentNumber,
+            int year,
+            String name,
+            String password,
+            int deptId,
+            Integer majorId,
+            String programType,
+            String rrn) {
+
+        return saveStudentWithNumberFull(
+                desiredStudentNumber,
+                year,
+                name,
+                password,
+                deptId,
+                majorId,
+                null,
+                programType,
+                rrn,
+                null,
+                null,
+                null);
+    }
+
+
+    /**
+     * 학생 등록 전체 버전.
+     *
+     * account 생성
+     *        ↓
+     * generated account_id 확보
+     *        ↓
+     * student_profile 생성
+     *
+     * 하나라도 실패하면 rollback.
+     */
+    public String saveStudentWithNumberFull(
+            String desiredStudentNumber,
+            int year,
+            String name,
+            String password,
+            int deptId,
+            Integer majorId,
+            Integer gradSchoolId,
+            String programType,
+            String rrn,
+            String gender,
+            String phone,
+            String email) {
+
+        if (!hasText(name)) {
+            return null;
+        }
+
+        if (deptId <= 0) {
+            return null;
+        }
+
+        String studentNumber;
+
+        if (hasText(desiredStudentNumber)) {
+
+            studentNumber =
+                    desiredStudentNumber.trim();
+
+            if (accountDAO.findById(
+                    studentNumber) != null) {
+
+                return null;
+            }
+
+        } else {
+
+            studentNumber =
+                    generateNextStudentNumber(
+                            year);
+        }
+
+        if (accountDAO.findById(
+                studentNumber) != null) {
+
+            return null;
+        }
+
+        String finalPassword =
+                password == null
+                        ? ""
+                        : password.trim();
+
+        if (finalPassword.isEmpty()) {
+
+            String fromRrn =
+                    RrnPasswordUtil
+                            .initialPasswordFromRrn(
+                                    rrn);
+
+            if (fromRrn == null) {
+                return null;
+            }
+
+            finalPassword = fromRrn;
+        }
+
+        int gsId =
+                gradSchoolId != null
+                && gradSchoolId > 0
+                        ? gradSchoolId
+                        : getGradSchoolIdByDeptId(
+                                deptId);
+
+        if (gsId <= 0) {
+            return null;
+        }
+
+        String pt =
+                hasText(programType)
+                        ? programType.trim()
+                        : "석사";
+
+        Connection conn = null;
+
+        try {
+
+            conn = DBUtil.getConnection();
+            conn.setAutoCommit(false);
+
+            // 1. account 생성
+            Long accountId =
+                    insertAccountReturnId(
+                            conn,
+                            studentNumber,
+                            finalPassword,
+                            "STUDENT",
+                            name.trim(),
+                            email,
+                            phone);
+
+            if (accountId == null) {
+
+                conn.rollback();
+                return null;
+            }
+
+            // 2. student_profile 생성
+            String sql =
+                    "INSERT INTO student_profile (" +
+                    "account_id, " +
+                    "student_number, " +
+                    "grad_school_id, " +
+                    "dept_id, " +
+                    "major_id, " +
+                    "program_type, " +
+                    "status" +
+                    ") VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE')";
+
+            try (PreparedStatement ps =
+                         conn.prepareStatement(sql)) {
+
+                ps.setLong(
+                        1,
+                        accountId);
+
+                ps.setString(
+                        2,
+                        studentNumber);
+
+                ps.setInt(
+                        3,
+                        gsId);
+
+                ps.setInt(
+                        4,
+                        deptId);
+
+                if (majorId == null) {
+                    ps.setNull(
+                            5,
+                            java.sql.Types.INTEGER);
+                } else {
+                    ps.setInt(
+                            5,
+                            majorId);
+                }
+
+                ps.setString(
+                        6,
+                        pt);
+
+                if (ps.executeUpdate() <= 0) {
+
+                    conn.rollback();
+                    return null;
+                }
+            }
+
+            /*
+             * rrn/gender가 최종 ERD에 존재하면 별도 UPDATE.
+             *
+             * 현재 프로젝트에서 해당 컬럼을 사용하는 기존 코드가 있으므로
+             * 컬럼이 존재하는 DB에서는 저장하고,
+             * 없는 경우 학생/계정 생성 자체는 실패시키지 않는다.
+             */
+            updateStudentOptionalFields(
+                    conn,
+                    accountId,
+                    rrn,
+                    gender);
+
+            conn.commit();
+
+            return studentNumber;
+
+        } catch (SQLException e) {
+
+            rollbackQuietly(conn);
+
+            System.err.println(
+                    "[AdminAcademicDAO] saveStudentWithNumberFull error: "
+                    + e.getMessage());
+
+            return null;
+
+        } finally {
+
+            closeTransactionConnection(conn);
+        }
+    }
+
+
+    /**
+     * 학생 기존 정보 수정.
+     *
+     * student_number로 학생을 찾은 뒤
+     * account와 student_profile을 함께 변경한다.
+     */
+    public boolean updateStudentFull(
+            String studentNumber,
+            String name,
+            int deptId,
+            Integer gradSchoolId,
+            Integer majorId,
+            String programType,
+            String rrn,
+            String gender,
+            String phone,
+            String email) {
+
+        if (!hasText(studentNumber)
+                || deptId <= 0) {
+
+            return false;
+        }
+
+        int gsId =
+                gradSchoolId != null
+                && gradSchoolId > 0
+                        ? gradSchoolId
+                        : getGradSchoolIdByDeptId(
+                                deptId);
+
+        if (gsId <= 0) {
+            return false;
+        }
+
+        String pt =
+                hasText(programType)
+                        ? programType.trim()
+                        : "석사";
+
+        Connection conn = null;
+
+        try {
+
+            conn = DBUtil.getConnection();
+            conn.setAutoCommit(false);
+
+            Long accountId =
+                    findStudentAccountId(
+                            conn,
+                            studentNumber.trim());
+
+            if (accountId == null) {
+
+                conn.rollback();
+                return false;
+            }
+
+            String updateAccount =
+                    "UPDATE account SET " +
+                    "name = ?, " +
+                    "phone = ?, " +
+                    "email = ? " +
+                    "WHERE account_id = ?";
+
+            try (PreparedStatement ps =
+                         conn.prepareStatement(
+                                 updateAccount)) {
+
+                ps.setString(
+                        1,
+                        name == null
+                                ? ""
+                                : name.trim());
+
+                setNullableString(
+                        ps,
+                        2,
+                        phone);
+
+                setNullableString(
+                        ps,
+                        3,
+                        email);
+
+                ps.setLong(
+                        4,
+                        accountId);
+
+                ps.executeUpdate();
+            }
+
+            String updateStudent =
+                    "UPDATE student_profile SET " +
+                    "dept_id = ?, " +
+                    "grad_school_id = ?, " +
+                    "major_id = ?, " +
+                    "program_type = ? " +
+                    "WHERE account_id = ?";
+
+            try (PreparedStatement ps =
+                         conn.prepareStatement(
+                                 updateStudent)) {
+
+                ps.setInt(
+                        1,
+                        deptId);
+
+                ps.setInt(
+                        2,
+                        gsId);
+
+                if (majorId == null) {
+                    ps.setNull(
+                            3,
+                            java.sql.Types.INTEGER);
+                } else {
+                    ps.setInt(
+                            3,
+                            majorId);
+                }
+
+                ps.setString(
+                        4,
+                        pt);
+
+                ps.setLong(
+                        5,
+                        accountId);
+
+                if (ps.executeUpdate() <= 0) {
+
+                    conn.rollback();
+                    return false;
+                }
+            }
+
+            updateStudentOptionalFields(
+                    conn,
+                    accountId,
+                    rrn,
+                    gender);
+
+            conn.commit();
+
+            return true;
+
+        } catch (SQLException e) {
+
+            rollbackQuietly(conn);
+
+            System.err.println(
+                    "[AdminAcademicDAO] updateStudentFull error: "
+                    + e.getMessage());
+
+            return false;
+
+        } finally {
+
+            closeTransactionConnection(conn);
+        }
+    }
+
