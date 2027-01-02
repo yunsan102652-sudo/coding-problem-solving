@@ -1945,3 +1945,372 @@ public class AdminAcademicDAO {
         }
     }
 
+    // =========================================================
+    // 내부 공통 메서드
+    // =========================================================
+
+    /**
+     * account 생성 후 내부 PK(account_id)를 반환한다.
+     *
+     * 반드시 외부 Connection을 사용해서
+     * student/professor INSERT와 같은 transaction에 묶는다.
+     */
+    private Long insertAccountReturnId(
+            Connection conn,
+            String loginId,
+            String password,
+            String role,
+            String name,
+            String email,
+            String phone)
+            throws SQLException {
+
+        String sql =
+                "INSERT INTO account (" +
+                "login_id, " +
+                "password_hash, " +
+                "role, " +
+                "name, " +
+                "email, " +
+                "phone, " +
+                "is_deleted" +
+                ") VALUES (?, ?, ?, ?, ?, ?, 0)";
+
+        try (PreparedStatement ps =
+                     conn.prepareStatement(
+                             sql,
+                             Statement.RETURN_GENERATED_KEYS)) {
+
+            ps.setString(
+                    1,
+                    loginId);
+
+            ps.setString(
+                    2,
+                    password);
+
+            ps.setString(
+                    3,
+                    normalizeRole(
+                            role));
+
+            ps.setString(
+                    4,
+                    name);
+
+            setNullableString(
+                    ps,
+                    5,
+                    email);
+
+            setNullableString(
+                    ps,
+                    6,
+                    phone);
+
+            if (ps.executeUpdate() <= 0) {
+                return null;
+            }
+
+            try (ResultSet rs =
+                         ps.getGeneratedKeys()) {
+
+                if (rs.next()) {
+                    return rs.getLong(1);
+                }
+            }
+        }
+
+        return null;
+    }
+
+
+    /**
+     * 학번으로 내부 account_id 조회.
+     */
+    private Long findStudentAccountId(
+            Connection conn,
+            String studentNumber)
+            throws SQLException {
+
+        String sql =
+                "SELECT account_id " +
+                "FROM student_profile " +
+                "WHERE student_number = ?";
+
+        try (PreparedStatement ps =
+                     conn.prepareStatement(sql)) {
+
+            ps.setString(
+                    1,
+                    studentNumber);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+                    return rs.getLong(
+                            "account_id");
+                }
+            }
+        }
+
+        return null;
+    }
+
+
+    /**
+     * rrn / gender가 실제 DB에 존재하는 경우만 반영.
+     *
+     * 현재 DB가 아직 교수님 작업 중인 상태이므로,
+     * 컬럼이 없더라도 account/student 등록 자체는 유지한다.
+     */
+    private void updateStudentOptionalFields(
+            Connection conn,
+            long accountId,
+            String rrn,
+            String gender) {
+
+        if (!hasText(rrn)
+                && !hasText(gender)) {
+
+            return;
+        }
+
+        String sql =
+                "UPDATE student_profile SET " +
+                "rrn = ?, " +
+                "gender = ? " +
+                "WHERE account_id = ?";
+
+        try (PreparedStatement ps =
+                     conn.prepareStatement(sql)) {
+
+            setNullableString(
+                    ps,
+                    1,
+                    rrn);
+
+            setNullableString(
+                    ps,
+                    2,
+                    gender);
+
+            ps.setLong(
+                    3,
+                    accountId);
+
+            ps.executeUpdate();
+
+        } catch (SQLException e) {
+
+            /*
+             * DB 최종 컬럼이 아직 없는 경우
+             * 학생 생성 전체를 rollback하지 않는다.
+             */
+            System.out.println(
+                    "[AdminAcademicDAO] rrn/gender optional columns skipped: "
+                    + e.getMessage());
+        }
+    }
+
+
+    /**
+     * 학생 엑셀 다운로드 시 rrn / gender가 존재하면 채운다.
+     */
+    private void fillExcelRrnGender(
+            List<Map<String, Object>> list) {
+
+        if (list == null
+                || list.isEmpty()) {
+
+            return;
+        }
+
+        String sql =
+                "SELECT " +
+                "student_number, " +
+                "rrn, " +
+                "gender " +
+                "FROM student_profile";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps =
+                     conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            Map<String, Map<String, Object>>
+                    byNumber =
+                    new LinkedHashMap<>();
+
+            for (Map<String, Object> m : list) {
+
+                Object sn =
+                        m.get(
+                                "studentNumber");
+
+                if (sn != null) {
+
+                    byNumber.put(
+                            sn.toString(),
+                            m);
+                }
+            }
+
+            while (rs.next()) {
+
+                String studentNumber =
+                        rs.getString(
+                                "student_number");
+
+                Map<String, Object> m =
+                        byNumber.get(
+                                studentNumber);
+
+                if (m != null) {
+
+                    m.put(
+                            "rrn",
+                            nvl(
+                                    rs.getString(
+                                            "rrn")));
+
+                    m.put(
+                            "gender",
+                            nvl(
+                                    rs.getString(
+                                            "gender")));
+                }
+            }
+
+        } catch (SQLException e) {
+
+            // optional 컬럼이 없는 경우 기본 빈값 유지
+        }
+    }
+
+
+    private static void bindParams(
+            PreparedStatement ps,
+            List<Object> params)
+            throws SQLException {
+
+        for (int i = 0;
+             i < params.size();
+             i++) {
+
+            ps.setObject(
+                    i + 1,
+                    params.get(i));
+        }
+    }
+
+
+    private static void setNullableString(
+            PreparedStatement ps,
+            int index,
+            String value)
+            throws SQLException {
+
+        if (!hasText(value)) {
+
+            ps.setNull(
+                    index,
+                    java.sql.Types.VARCHAR);
+
+        } else {
+
+            ps.setString(
+                    index,
+                    value.trim());
+        }
+    }
+
+
+    private static void rollbackQuietly(
+            Connection conn) {
+
+        if (conn == null) {
+            return;
+        }
+
+        try {
+            conn.rollback();
+        } catch (SQLException ignored) {
+        }
+    }
+
+
+    private static void closeTransactionConnection(
+            Connection conn) {
+
+        if (conn == null) {
+            return;
+        }
+
+        try {
+
+            conn.setAutoCommit(
+                    true);
+
+        } catch (SQLException ignored) {
+        }
+
+        try {
+
+            conn.close();
+
+        } catch (SQLException ignored) {
+        }
+    }
+
+
+    private static String normalizeRole(
+            String role) {
+
+        if (role == null) {
+            return null;
+        }
+
+        String r =
+                role.trim()
+                        .toUpperCase();
+
+        if ("STUDENT".equals(r)
+                || "PROFESSOR".equals(r)
+                || "ADMIN".equals(r)) {
+
+            return r;
+        }
+
+        if ("학생".equals(role.trim())) {
+            return "STUDENT";
+        }
+
+        if ("교수".equals(role.trim())) {
+            return "PROFESSOR";
+        }
+
+        if ("관리자".equals(role.trim())) {
+            return "ADMIN";
+        }
+
+        return r;
+    }
+
+
+    private static boolean hasText(
+            String value) {
+
+        return value != null
+                && !value.trim().isEmpty();
+    }
+
+
+    private static String nvl(
+            String value) {
+
+        return value == null
+                ? ""
+                : value.trim();
+    }
+}
