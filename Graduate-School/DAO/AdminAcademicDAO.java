@@ -130,3 +130,111 @@ public class AdminAcademicDAO {
         }
     }
 
+    /**
+     * 학사단위명으로 dept_id 조회.
+     */
+    public Integer getDeptIdByDeptName(String deptName) {
+
+        if (!hasText(deptName)) {
+            return null;
+        }
+
+        String sql =
+                "SELECT dept_id " +
+                "FROM department " +
+                "WHERE dept_name = ? " +
+                "AND is_active = 1";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(
+                    1,
+                    deptName.trim());
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                return rs.next()
+                        ? rs.getInt("dept_id")
+                        : null;
+            }
+
+        } catch (SQLException e) {
+
+            System.err.println(
+                    "[AdminAcademicDAO] getDeptIdByDeptName error: "
+                    + e.getMessage());
+
+            return null;
+        }
+    }
+
+
+    /**
+     * 대학원 + 학사단위명으로 dept_id 조회.
+     *
+     * 같은 이름의 학사단위가 여러 대학원에 존재할 가능성을 고려한다.
+     */
+    public Integer getDeptId(
+            Integer gradSchoolId,
+            String deptName) {
+
+        if (!hasText(deptName)) {
+            return null;
+        }
+
+        StringBuilder sql =
+                new StringBuilder();
+
+        sql.append(
+                "SELECT dept_id " +
+                "FROM department " +
+                "WHERE dept_name = ? " +
+                "AND is_active = 1 ");
+
+        if (gradSchoolId != null
+                && gradSchoolId > 0) {
+
+            sql.append(
+                    "AND grad_school_id = ? ");
+        }
+
+        sql.append(
+                "ORDER BY dept_id " +
+                "LIMIT 1");
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps =
+                     conn.prepareStatement(
+                             sql.toString())) {
+
+            int idx = 1;
+
+            ps.setString(
+                    idx++,
+                    deptName.trim());
+
+            if (gradSchoolId != null
+                    && gradSchoolId > 0) {
+
+                ps.setInt(
+                        idx,
+                        gradSchoolId);
+            }
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                return rs.next()
+                        ? rs.getInt("dept_id")
+                        : null;
+            }
+
+        } catch (SQLException e) {
+
+            System.err.println(
+                    "[AdminAcademicDAO] getDeptId error: "
+                    + e.getMessage());
+
+            return null;
+        }
+    }
