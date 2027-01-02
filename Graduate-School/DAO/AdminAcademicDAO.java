@@ -238,3 +238,169 @@ public class AdminAcademicDAO {
             return null;
         }
     }
+    /**
+     * 전공명으로 major_id 조회.
+     */
+    public Integer getMajorIdByName(String majorName) {
+
+        if (!hasText(majorName)) {
+            return null;
+        }
+
+        String sql =
+                "SELECT major_id " +
+                "FROM major " +
+                "WHERE major_name = ? " +
+                "AND is_active = 1";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(
+                    1,
+                    majorName.trim());
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                return rs.next()
+                        ? rs.getInt("major_id")
+                        : null;
+            }
+
+        } catch (SQLException e) {
+
+            System.err.println(
+                    "[AdminAcademicDAO] getMajorIdByName error: "
+                    + e.getMessage());
+
+            return null;
+        }
+    }
+
+
+    // =========================================================
+    // 학번 / 교번 생성
+    // =========================================================
+
+    /**
+     * 다음 학번 생성.
+     *
+     * 현재 규칙:
+     * 입학년도 4자리 + 일련번호 4자리
+     *
+     * 예:
+     * 20250001
+     *
+     * 추후 학사단위코드를 학번에 포함하는 규칙이 확정되면
+     * 이 메서드만 수정하면 된다.
+     */
+    public String generateNextStudentNumber(int year) {
+
+        String prefix =
+                String.valueOf(year);
+
+        String sql =
+                "SELECT MAX(" +
+                "CAST(SUBSTRING(student_number, 5) AS UNSIGNED)" +
+                ") AS seq " +
+                "FROM student_profile " +
+                "WHERE student_number LIKE ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(
+                    1,
+                    prefix + "%");
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                int next = 1;
+
+                if (rs.next()) {
+
+                    int seq =
+                            rs.getInt("seq");
+
+                    if (!rs.wasNull()) {
+                        next = seq + 1;
+                    }
+                }
+
+                return prefix
+                        + String.format(
+                                "%04d",
+                                next);
+            }
+
+        } catch (SQLException e) {
+
+            System.err.println(
+                    "[AdminAcademicDAO] generateNextStudentNumber error: "
+                    + e.getMessage());
+
+            return prefix + "0001";
+        }
+    }
+
+
+    /**
+     * 다음 교수 교번 생성.
+     *
+     * account_id(PK)가 아니라 login_id를 기준으로 검색한다.
+     *
+     * 예:
+     * P2026001
+     */
+    public String generateNextProfessorNumber() {
+
+        int year =
+                LocalDateTime.now().getYear();
+
+        String prefix =
+                "P" + year;
+
+        String sql =
+                "SELECT MAX(" +
+                "CAST(SUBSTRING(login_id, 7) AS UNSIGNED)" +
+                ") AS seq " +
+                "FROM account " +
+                "WHERE role = 'PROFESSOR' " +
+                "AND login_id LIKE ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(
+                    1,
+                    prefix + "%");
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                int next = 1;
+
+                if (rs.next()) {
+
+                    int seq =
+                            rs.getInt("seq");
+
+                    if (!rs.wasNull()) {
+                        next = seq + 1;
+                    }
+                }
+
+                return prefix
+                        + String.format(
+                                "%03d",
+                                next);
+            }
+
+        } catch (SQLException e) {
+
+            System.err.println(
+                    "[AdminAcademicDAO] generateNextProfessorNumber error: "
+                    + e.getMessage());
+
+            return prefix + "001";
+        }
+    }
