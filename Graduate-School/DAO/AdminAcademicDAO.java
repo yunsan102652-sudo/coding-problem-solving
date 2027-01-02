@@ -1187,3 +1187,282 @@ public class AdminAcademicDAO {
         return list;
     }
 
+    /**
+     * 학생 학적 엑셀 다운로드용.
+     */
+    public List<Map<String, Object>>
+    listStudentsForExcel() {
+
+        String sql =
+                "SELECT " +
+                "sp.account_id, " +
+                "sp.student_number, " +
+                "sp.program_type, " +
+                "sp.status, " +
+                "a.login_id, " +
+                "a.name, " +
+                "a.phone, " +
+                "a.email, " +
+                "d.dept_name, " +
+                "g.name AS grad_school_name, " +
+                "m.major_name " +
+                "FROM student_profile sp " +
+                "JOIN account a " +
+                "ON sp.account_id = a.account_id " +
+                "LEFT JOIN department d " +
+                "ON sp.dept_id = d.dept_id " +
+                "LEFT JOIN grad_school g " +
+                "ON sp.grad_school_id = g.grad_school_id " +
+                "LEFT JOIN major m " +
+                "ON sp.major_id = m.major_id " +
+                "ORDER BY sp.student_number ASC";
+
+        List<Map<String, Object>> list =
+                new ArrayList<>();
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps =
+                     conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+
+                Map<String, Object> m =
+                        new LinkedHashMap<>();
+
+                m.put(
+                        "studentNumber",
+                        nvl(
+                                rs.getString(
+                                        "student_number")));
+
+                m.put(
+                        "gradSchoolName",
+                        nvl(
+                                rs.getString(
+                                        "grad_school_name")));
+
+                m.put(
+                        "programType",
+                        nvl(
+                                rs.getString(
+                                        "program_type")));
+
+                m.put(
+                        "deptName",
+                        nvl(
+                                rs.getString(
+                                        "dept_name")));
+
+                m.put(
+                        "majorName",
+                        nvl(
+                                rs.getString(
+                                        "major_name")));
+
+                m.put(
+                        "name",
+                        nvl(
+                                rs.getString(
+                                        "name")));
+
+                m.put(
+                        "phone",
+                        nvl(
+                                rs.getString(
+                                        "phone")));
+
+                m.put(
+                        "email",
+                        nvl(
+                                rs.getString(
+                                        "email")));
+
+                m.put(
+                        "rrn",
+                        "");
+
+                m.put(
+                        "gender",
+                        "");
+
+                list.add(m);
+            }
+
+        } catch (SQLException e) {
+
+            System.err.println(
+                    "[AdminAcademicDAO] listStudentsForExcel error: "
+                    + e.getMessage());
+        }
+
+        fillExcelRrnGender(
+                list);
+
+        return list;
+    }
+
+
+    // =========================================================
+    // 교수 목록
+    // =========================================================
+
+    /**
+     * 관리자용 교수 목록.
+     */
+    public List<Map<String, Object>>
+    listProfessors(
+            String deptName,
+            String keyword) {
+
+        StringBuilder sql =
+                new StringBuilder();
+
+        sql.append(
+                "SELECT " +
+                "p.professor_id, " +
+                "p.account_id, " +
+                "a.login_id, " +
+                "a.name, " +
+                "a.email, " +
+                "a.phone, " +
+                "a.is_deleted, " +
+                "d.dept_name, " +
+                "g.name AS grad_school_name, " +
+                "(" +
+                "SELECT COUNT(*) " +
+                "FROM course c " +
+                "WHERE c.professor_id = p.professor_id" +
+                ") AS course_count " +
+                "FROM professor p " +
+                "JOIN account a " +
+                "ON p.account_id = a.account_id " +
+                "LEFT JOIN department d " +
+                "ON p.dept_id = d.dept_id " +
+                "LEFT JOIN grad_school g " +
+                "ON d.grad_school_id = g.grad_school_id " +
+                "WHERE 1 = 1 ");
+
+        List<Object> params =
+                new ArrayList<>();
+
+        if (hasText(deptName)) {
+
+            sql.append(
+                    "AND d.dept_name LIKE ? ");
+
+            params.add(
+                    "%"
+                    + deptName.trim()
+                    + "%");
+        }
+
+        if (hasText(keyword)) {
+
+            sql.append(
+                    "AND (" +
+                    "a.name LIKE ? " +
+                    "OR a.login_id LIKE ?" +
+                    ") ");
+
+            String like =
+                    "%"
+                    + keyword.trim()
+                    + "%";
+
+            params.add(like);
+            params.add(like);
+        }
+
+        sql.append(
+                "ORDER BY a.login_id DESC");
+
+        List<Map<String, Object>> list =
+                new ArrayList<>();
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps =
+                     conn.prepareStatement(
+                             sql.toString())) {
+
+            bindParams(
+                    ps,
+                    params);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                while (rs.next()) {
+
+                    Map<String, Object> m =
+                            new LinkedHashMap<>();
+
+                    m.put(
+                            "professorId",
+                            rs.getInt(
+                                    "professor_id"));
+
+                    m.put(
+                            "accountPk",
+                            rs.getLong(
+                                    "account_id"));
+
+                    // 기존 화면 호환
+                    m.put(
+                            "accountId",
+                            rs.getString(
+                                    "login_id"));
+
+                    m.put(
+                            "loginId",
+                            rs.getString(
+                                    "login_id"));
+
+                    m.put(
+                            "name",
+                            rs.getString(
+                                    "name"));
+
+                    m.put(
+                            "deptName",
+                            rs.getString(
+                                    "dept_name"));
+
+                    m.put(
+                            "gradSchoolName",
+                            rs.getString(
+                                    "grad_school_name"));
+
+                    m.put(
+                            "email",
+                            rs.getString(
+                                    "email"));
+
+                    m.put(
+                            "phone",
+                            rs.getString(
+                                    "phone"));
+
+                    m.put(
+                            "courseCount",
+                            rs.getInt(
+                                    "course_count"));
+
+                    m.put(
+                            "accountActive",
+                            rs.getInt(
+                                    "is_deleted") == 0);
+
+                    list.add(m);
+                }
+            }
+
+        } catch (SQLException e) {
+
+            System.err.println(
+                    "[AdminAcademicDAO] listProfessors error: "
+                    + e.getMessage());
+        }
+
+        return list;
+    }
+
