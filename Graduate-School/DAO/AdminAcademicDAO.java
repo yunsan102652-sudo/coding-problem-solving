@@ -834,3 +834,187 @@ public class AdminAcademicDAO {
         }
     }
 
+    /**
+     * 학번 존재 여부.
+     */
+    public boolean existsStudentByNumber(
+            String studentNumber) {
+
+        if (!hasText(studentNumber)) {
+            return false;
+        }
+
+        String sql =
+                "SELECT 1 " +
+                "FROM student_profile " +
+                "WHERE student_number = ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(
+                    1,
+                    studentNumber.trim());
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                return rs.next();
+            }
+
+        } catch (SQLException e) {
+
+            System.err.println(
+                    "[AdminAcademicDAO] existsStudentByNumber error: "
+                    + e.getMessage());
+
+            return false;
+        }
+    }
+
+
+    // =========================================================
+    // 교수 등록
+    // =========================================================
+
+    /**
+     * 교수 직접 등록.
+     * 교번 자동 생성.
+     */
+    public String saveProfessor(
+            String name,
+            String password,
+            int deptId) {
+
+        return saveProfessorWithNumberFull(
+                null,
+                name,
+                password,
+                deptId,
+                null,
+                null);
+    }
+
+
+    /**
+     * 교수 일괄등록용.
+     *
+     * 지정 교번 사용 가능.
+     * email / phone 저장 가능.
+     */
+    public String saveProfessorWithNumberFull(
+            String desiredProfessorNumber,
+            String name,
+            String password,
+            int deptId,
+            String phone,
+            String email) {
+
+        if (!hasText(name)
+                || deptId <= 0) {
+
+            return null;
+        }
+
+        String professorNumber;
+
+        if (hasText(desiredProfessorNumber)) {
+
+            professorNumber =
+                    desiredProfessorNumber.trim();
+
+        } else {
+
+            professorNumber =
+                    generateNextProfessorNumber();
+        }
+
+        if (accountDAO.findById(
+                professorNumber) != null) {
+
+            return null;
+        }
+
+        String finalPassword =
+                password == null
+                        ? ""
+                        : password.trim();
+
+        if (finalPassword.isEmpty()) {
+
+            finalPassword =
+                    professorNumber.length() >= 6
+                            ? professorNumber.substring(
+                                    professorNumber.length() - 6)
+                            : professorNumber;
+        }
+
+        Connection conn = null;
+
+        try {
+
+            conn = DBUtil.getConnection();
+            conn.setAutoCommit(false);
+
+            // 1. account 생성
+            Long accountId =
+                    insertAccountReturnId(
+                            conn,
+                            professorNumber,
+                            finalPassword,
+                            "PROFESSOR",
+                            name.trim(),
+                            email,
+                            phone);
+
+            if (accountId == null) {
+
+                conn.rollback();
+                return null;
+            }
+
+            // 2. professor 생성
+            String sql =
+                    "INSERT INTO professor (" +
+                    "account_id, " +
+                    "dept_id, " +
+                    "is_advisor" +
+                    ") VALUES (?, ?, 0)";
+
+            try (PreparedStatement ps =
+                         conn.prepareStatement(sql)) {
+
+                ps.setLong(
+                        1,
+                        accountId);
+
+                ps.setInt(
+                        2,
+                        deptId);
+
+                if (ps.executeUpdate() <= 0) {
+
+                    conn.rollback();
+                    return null;
+                }
+            }
+
+            conn.commit();
+
+            return professorNumber;
+
+        } catch (SQLException e) {
+
+            rollbackQuietly(conn);
+
+            System.err.println(
+                    "[AdminAcademicDAO] saveProfessorWithNumberFull error: "
+                    + e.getMessage());
+
+            return null;
+
+        } finally {
+
+            closeTransactionConnection(conn);
+        }
+    }
+
