@@ -1018,3 +1018,172 @@ public class AdminAcademicDAO {
         }
     }
 
+    // =========================================================
+    // 학생 목록
+    // =========================================================
+
+    /**
+     * 관리자용 학생 목록.
+     */
+    public List<Map<String, Object>> listStudents(
+            String deptName,
+            String keyword,
+            String programType) {
+
+        StringBuilder sql =
+                new StringBuilder();
+
+        sql.append(
+                "SELECT " +
+                "sp.account_id, " +
+                "sp.student_number, " +
+                "sp.program_type, " +
+                "sp.status, " +
+                "a.login_id, " +
+                "a.name, " +
+                "a.email, " +
+                "a.phone, " +
+                "a.is_deleted, " +
+                "d.dept_name, " +
+                "g.name AS grad_school_name " +
+                "FROM student_profile sp " +
+                "JOIN account a " +
+                "ON sp.account_id = a.account_id " +
+                "LEFT JOIN department d " +
+                "ON sp.dept_id = d.dept_id " +
+                "LEFT JOIN grad_school g " +
+                "ON sp.grad_school_id = g.grad_school_id " +
+                "WHERE 1 = 1 ");
+
+        List<Object> params =
+                new ArrayList<>();
+
+        if (hasText(deptName)) {
+
+            sql.append(
+                    "AND d.dept_name LIKE ? ");
+
+            params.add(
+                    "%"
+                    + deptName.trim()
+                    + "%");
+        }
+
+        if (hasText(keyword)) {
+
+            sql.append(
+                    "AND (" +
+                    "a.name LIKE ? " +
+                    "OR sp.student_number LIKE ? " +
+                    "OR a.login_id LIKE ?" +
+                    ") ");
+
+            String like =
+                    "%"
+                    + keyword.trim()
+                    + "%";
+
+            params.add(like);
+            params.add(like);
+            params.add(like);
+        }
+
+        if (hasText(programType)) {
+
+            sql.append(
+                    "AND sp.program_type = ? ");
+
+            params.add(
+                    programType.trim());
+        }
+
+        sql.append(
+                "ORDER BY sp.student_number DESC");
+
+        List<Map<String, Object>> list =
+                new ArrayList<>();
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps =
+                     conn.prepareStatement(
+                             sql.toString())) {
+
+            bindParams(
+                    ps,
+                    params);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                while (rs.next()) {
+
+                    Map<String, Object> m =
+                            new LinkedHashMap<>();
+
+                    // 실제 내부 PK
+                    m.put(
+                            "accountPk",
+                            rs.getLong("account_id"));
+
+                    // 호환용 accountId = 로그인 ID
+                    m.put(
+                            "accountId",
+                            rs.getString("login_id"));
+
+                    m.put(
+                            "loginId",
+                            rs.getString("login_id"));
+
+                    m.put(
+                            "studentNumber",
+                            rs.getString("student_number"));
+
+                    m.put(
+                            "studentId",
+                            rs.getString("student_number"));
+
+                    m.put(
+                            "name",
+                            rs.getString("name"));
+
+                    m.put(
+                            "deptName",
+                            rs.getString("dept_name"));
+
+                    m.put(
+                            "gradSchoolName",
+                            rs.getString("grad_school_name"));
+
+                    m.put(
+                            "programType",
+                            rs.getString("program_type"));
+
+                    m.put(
+                            "status",
+                            rs.getString("status"));
+
+                    m.put(
+                            "email",
+                            rs.getString("email"));
+
+                    m.put(
+                            "phone",
+                            rs.getString("phone"));
+
+                    m.put(
+                            "accountActive",
+                            rs.getInt("is_deleted") == 0);
+
+                    list.add(m);
+                }
+            }
+
+        } catch (SQLException e) {
+
+            System.err.println(
+                    "[AdminAcademicDAO] listStudents error: "
+                    + e.getMessage());
+        }
+
+        return list;
+    }
+
