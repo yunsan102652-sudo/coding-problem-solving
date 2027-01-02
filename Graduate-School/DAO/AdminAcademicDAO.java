@@ -1466,3 +1466,482 @@ public class AdminAcademicDAO {
         return list;
     }
 
+    // =========================================================
+    // 대학원 / 학사단위 / 전공 목록 관리
+    // =========================================================
+
+    /**
+     * 전체 활성 학사단위 목록.
+     */
+    public List<Map<String, Object>>
+    listDepartments() {
+
+        String sql =
+                "SELECT " +
+                "d.dept_id, " +
+                "d.dept_name, " +
+                "d.dept_code, " +
+                "d.grad_school_id, " +
+                "g.name AS grad_name " +
+                "FROM department d " +
+                "LEFT JOIN grad_school g " +
+                "ON d.grad_school_id = g.grad_school_id " +
+                "WHERE d.is_active = 1 " +
+                "ORDER BY g.name, d.dept_name";
+
+        List<Map<String, Object>> list =
+                new ArrayList<>();
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps =
+                     conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+
+                Map<String, Object> m =
+                        new LinkedHashMap<>();
+
+                m.put(
+                        "deptId",
+                        rs.getInt(
+                                "dept_id"));
+
+                m.put(
+                        "deptName",
+                        rs.getString(
+                                "dept_name"));
+
+                m.put(
+                        "deptCode",
+                        rs.getString(
+                                "dept_code"));
+
+                m.put(
+                        "gradName",
+                        rs.getString(
+                                "grad_name"));
+
+                m.put(
+                        "gradSchoolId",
+                        rs.getInt(
+                                "grad_school_id"));
+
+                list.add(m);
+            }
+
+        } catch (SQLException e) {
+
+            System.err.println(
+                    "[AdminAcademicDAO] listDepartments error: "
+                    + e.getMessage());
+        }
+
+        return list;
+    }
+
+
+    /**
+     * 대학원 목록.
+     */
+    public List<Map<String, Object>>
+    listGradSchools() {
+
+        return listGradSchools(
+                false);
+    }
+
+
+    public List<Map<String, Object>>
+    listGradSchools(
+            boolean includeInactive) {
+
+        String sql =
+                includeInactive
+                        ? "SELECT grad_school_id, name, is_active " +
+                          "FROM grad_school " +
+                          "ORDER BY name"
+                        : "SELECT grad_school_id, name, is_active " +
+                          "FROM grad_school " +
+                          "WHERE is_active = 1 " +
+                          "ORDER BY name";
+
+        List<Map<String, Object>> list =
+                new ArrayList<>();
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps =
+                     conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+
+                Map<String, Object> m =
+                        new LinkedHashMap<>();
+
+                m.put(
+                        "gradSchoolId",
+                        rs.getInt(
+                                "grad_school_id"));
+
+                m.put(
+                        "name",
+                        rs.getString(
+                                "name"));
+
+                m.put(
+                        "isActive",
+                        rs.getInt(
+                                "is_active"));
+
+                list.add(m);
+            }
+
+        } catch (SQLException e) {
+
+            System.err.println(
+                    "[AdminAcademicDAO] listGradSchools error: "
+                    + e.getMessage());
+        }
+
+        return list;
+    }
+
+
+    public Integer insertGradSchool(
+            String name) {
+
+        if (!hasText(name)) {
+            return null;
+        }
+
+        String sql =
+                "INSERT INTO grad_school " +
+                "(name, is_active) " +
+                "VALUES (?, 1)";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps =
+                     conn.prepareStatement(
+                             sql,
+                             Statement.RETURN_GENERATED_KEYS)) {
+
+            ps.setString(
+                    1,
+                    name.trim());
+
+            if (ps.executeUpdate() <= 0) {
+                return null;
+            }
+
+            try (ResultSet rs =
+                         ps.getGeneratedKeys()) {
+
+                return rs.next()
+                        ? rs.getInt(1)
+                        : null;
+            }
+
+        } catch (SQLException e) {
+
+            System.err.println(
+                    "[AdminAcademicDAO] insertGradSchool error: "
+                    + e.getMessage());
+
+            return null;
+        }
+    }
+
+
+    public boolean updateGradSchool(
+            int gradSchoolId,
+            String name,
+            int isActive) {
+
+        if (gradSchoolId <= 0
+                || !hasText(name)) {
+
+            return false;
+        }
+
+        String sql =
+                "UPDATE grad_school SET " +
+                "name = ?, " +
+                "is_active = ? " +
+                "WHERE grad_school_id = ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps =
+                     conn.prepareStatement(sql)) {
+
+            ps.setString(
+                    1,
+                    name.trim());
+
+            ps.setInt(
+                    2,
+                    isActive == 1
+                            ? 1
+                            : 0);
+
+            ps.setInt(
+                    3,
+                    gradSchoolId);
+
+            return ps.executeUpdate() > 0;
+
+        } catch (SQLException e) {
+
+            System.err.println(
+                    "[AdminAcademicDAO] updateGradSchool error: "
+                    + e.getMessage());
+
+            return false;
+        }
+    }
+
+
+    /**
+     * 전공 목록.
+     */
+    public List<Map<String, Object>>
+    listMajors(
+            Integer deptId) {
+
+        StringBuilder sql =
+                new StringBuilder();
+
+        sql.append(
+                "SELECT " +
+                "m.major_id, " +
+                "m.major_name, " +
+                "m.dept_id, " +
+                "d.dept_name, " +
+                "g.name AS grad_name " +
+                "FROM major m " +
+                "JOIN department d " +
+                "ON m.dept_id = d.dept_id " +
+                "LEFT JOIN grad_school g " +
+                "ON d.grad_school_id = g.grad_school_id " +
+                "WHERE m.is_active = 1 ");
+
+        if (deptId != null
+                && deptId > 0) {
+
+            sql.append(
+                    "AND m.dept_id = ? ");
+        }
+
+        sql.append(
+                "ORDER BY " +
+                "g.name, " +
+                "d.dept_name, " +
+                "m.major_name");
+
+        List<Map<String, Object>> list =
+                new ArrayList<>();
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps =
+                     conn.prepareStatement(
+                             sql.toString())) {
+
+            if (deptId != null
+                    && deptId > 0) {
+
+                ps.setInt(
+                        1,
+                        deptId);
+            }
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                while (rs.next()) {
+
+                    Map<String, Object> m =
+                            new LinkedHashMap<>();
+
+                    m.put(
+                            "majorId",
+                            rs.getInt(
+                                    "major_id"));
+
+                    m.put(
+                            "majorName",
+                            rs.getString(
+                                    "major_name"));
+
+                    m.put(
+                            "deptId",
+                            rs.getInt(
+                                    "dept_id"));
+
+                    m.put(
+                            "deptName",
+                            rs.getString(
+                                    "dept_name"));
+
+                    m.put(
+                            "gradName",
+                            rs.getString(
+                                    "grad_name"));
+
+                    list.add(m);
+                }
+            }
+
+        } catch (SQLException e) {
+
+            System.err.println(
+                    "[AdminAcademicDAO] listMajors error: "
+                    + e.getMessage());
+        }
+
+        return list;
+    }
+
+
+    /**
+     * 학사단위 추가.
+     */
+    public Integer insertDepartment(
+            int gradSchoolId,
+            String deptName,
+            String deptCode) {
+
+        if (gradSchoolId <= 0
+                || !hasText(deptName)) {
+
+            return null;
+        }
+
+        String name =
+                deptName.trim();
+
+        String code;
+
+        if (hasText(deptCode)) {
+
+            code =
+                    deptCode.trim();
+
+        } else {
+
+            String compact =
+                    name.replaceAll(
+                            "\\s+",
+                            "");
+
+            code =
+                    compact.substring(
+                            0,
+                            Math.min(
+                                    20,
+                                    compact.length()));
+        }
+
+        String sql =
+                "INSERT INTO department (" +
+                "grad_school_id, " +
+                "dept_name, " +
+                "dept_code, " +
+                "is_active" +
+                ") VALUES (?, ?, ?, 1)";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps =
+                     conn.prepareStatement(
+                             sql,
+                             Statement.RETURN_GENERATED_KEYS)) {
+
+            ps.setInt(
+                    1,
+                    gradSchoolId);
+
+            ps.setString(
+                    2,
+                    name);
+
+            ps.setString(
+                    3,
+                    code);
+
+            if (ps.executeUpdate() <= 0) {
+                return null;
+            }
+
+            try (ResultSet rs =
+                         ps.getGeneratedKeys()) {
+
+                return rs.next()
+                        ? rs.getInt(1)
+                        : null;
+            }
+
+        } catch (SQLException e) {
+
+            System.err.println(
+                    "[AdminAcademicDAO] insertDepartment error: "
+                    + e.getMessage());
+
+            return null;
+        }
+    }
+
+
+    /**
+     * 전공 추가.
+     */
+    public Integer insertMajor(
+            int deptId,
+            String majorName) {
+
+        if (deptId <= 0
+                || !hasText(majorName)) {
+
+            return null;
+        }
+
+        String sql =
+                "INSERT INTO major (" +
+                "dept_id, " +
+                "major_name, " +
+                "is_active" +
+                ") VALUES (?, ?, 1)";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps =
+                     conn.prepareStatement(
+                             sql,
+                             Statement.RETURN_GENERATED_KEYS)) {
+
+            ps.setInt(
+                    1,
+                    deptId);
+
+            ps.setString(
+                    2,
+                    majorName.trim());
+
+            if (ps.executeUpdate() <= 0) {
+                return null;
+            }
+
+            try (ResultSet rs =
+                         ps.getGeneratedKeys()) {
+
+                return rs.next()
+                        ? rs.getInt(1)
+                        : null;
+            }
+
+        } catch (SQLException e) {
+
+            System.err.println(
+                    "[AdminAcademicDAO] insertMajor error: "
+                    + e.getMessage());
+
+            return null;
+        }
+    }
+
